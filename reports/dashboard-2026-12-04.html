@@ -1,0 +1,425 @@
+<title>台股產業趨勢儀表板</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* layout: hero → 8個交易日走勢（本週收尾，週五重挫）→ 重點漲跌幅比較 → 強弱產業卡片 → 觀察清單 → 來源 */
+:root{
+  --bg:#faf9f6; --surface:#ffffff; --surface-2:#f1efe9; --border:#e4e1d8;
+  --ink:#1c1b19; --ink-2:#56534c; --ink-3:#8c887e;
+  --accent:#2563eb; --accent-soft:#e8eefd;
+  --up:#dc2626; --up-soft:#fce8e7; --down:#0d9488; --down-soft:#e3f3f1; --neutral:#9b968a; --neutral-soft:#edece6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#171613; --surface:#201f1b; --surface-2:#282621; --border:#3a3730;
+    --ink:#f3f1ea; --ink-2:#c3c0b5; --ink-3:#8f8c81;
+    --accent:#7aa2f7; --accent-soft:#233047;
+    --up:#e2534c; --up-soft:#3a2220; --down:#22a894; --down-soft:#173330; --neutral:#9b968a; --neutral-soft:#2c2a25;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171613; --surface:#201f1b; --surface-2:#282621; --border:#3a3730;
+  --ink:#f3f1ea; --ink-2:#c3c0b5; --ink-3:#8f8c81;
+  --accent:#7aa2f7; --accent-soft:#233047;
+  --up:#e2534c; --up-soft:#3a2220; --down:#22a894; --down-soft:#173330; --neutral:#9b968a; --neutral-soft:#2c2a25;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Inter",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+}
+h1,h2,h3,.num-font{font-family:"Space Grotesk","Inter",sans-serif}
+.tnum{font-variant-numeric:tabular-nums}
+.page{max-width:820px; margin:0 auto; padding-block:28px 56px; display:flex; flex-direction:column; gap:40px}
+
+/* ---------- hero ---------- */
+.hero{display:flex; flex-direction:column; gap:18px}
+.eyebrow{font-size:13px; font-weight:600; letter-spacing:.06em; color:var(--accent); text-transform:uppercase}
+.headline{font-size:clamp(22px,5vw,32px); line-height:1.45; font-weight:700; margin:0; text-wrap:balance}
+.subhead{font-size:15px; line-height:1.8; color:var(--ink-2); margin:0; max-width:68ch}
+.data-note{font-size:12.5px; line-height:1.7; color:var(--ink-3); background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px 14px}
+.data-note b{color:var(--ink-2)}
+
+.kpi-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px}
+.kpi-tile{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.kpi-label{font-size:12px; color:var(--ink-3); font-weight:500}
+.kpi-value{font-size:22px; font-weight:700; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
+.kpi-value.up{color:var(--up)} .kpi-value.down{color:var(--down)} .kpi-value.neutral{color:var(--ink)}
+.kpi-sub{font-size:12px; color:var(--ink-3); line-height:1.5}
+.chip{font-size:13px; font-weight:600; padding:3px 9px; border-radius:999px}
+.chip.up-chip{color:var(--up); background:var(--up-soft)}
+.chip.down-chip{color:var(--down); background:var(--down-soft)}
+.chip.neutral-chip{color:var(--ink-2); background:var(--neutral-soft)}
+
+/* ---------- sections ---------- */
+section{display:flex; flex-direction:column; gap:14px; min-width:0}
+.sec-head{display:flex; flex-direction:column; gap:4px}
+.sec-head h2{font-size:18px; margin:0; font-weight:700}
+.sec-sub{font-size:13px; color:var(--ink-3)}
+.card-box{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; min-width:0}
+
+/* legend */
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-2)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.legend i{width:10px; height:10px; border-radius:3px; display:inline-block}
+
+/* ---------- chart 1: daily swing (diverging vertical bars) ---------- */
+.daily-chart{display:flex; align-items:stretch; gap:4px; margin-top:26px; overflow-x:auto}
+.daily-col{flex:1; display:flex; flex-direction:column; min-width:54px}
+.daily-col .zone-up{height:150px; display:flex; align-items:flex-end; justify-content:center; position:relative}
+.daily-col .zone-down{height:104px; margin-bottom:18px; display:flex; align-items:flex-start; justify-content:center; position:relative; border-top:1px solid var(--border)}
+.daily-bar{width:60%; max-width:54px; border-radius:5px 5px 0 0; position:relative}
+.daily-bar.flip{border-radius:0 0 5px 5px}
+.daily-bar .val{position:absolute; left:50%; transform:translateX(-50%); font-size:11.5px; font-weight:700; white-space:nowrap}
+.zone-up .val{bottom:calc(100% + 4px)}
+.zone-down .val{top:calc(100% + 4px)}
+.daily-col .day-label{text-align:center; font-size:11.5px; color:var(--ink-2); margin-top:10px; font-weight:600; white-space:nowrap}
+.daily-col .day-date{text-align:center; font-size:10px; color:var(--ink-3); white-space:nowrap}
+.daily-col.today .day-label{color:var(--accent)}
+
+/* ---------- chart 2: horizontal bars ---------- */
+.hbar-row{display:flex; align-items:center; gap:12px; padding:9px 0}
+.hbar-label{width:210px; min-width:210px; font-size:13px; color:var(--ink-2); font-weight:600; text-align:right}
+.hbar-track{flex:1; background:var(--surface-2); border-radius:6px; height:26px; position:relative; min-width:0}
+.hbar-fill{height:100%; border-radius:6px; display:flex; align-items:center}
+.hbar-fill .val{font-size:12.5px; font-weight:700; color:#fff; padding:0 8px; white-space:nowrap}
+.hbar-fill.pale .val{color:var(--ink)}
+.hbar-group-label{font-size:12px; font-weight:700; color:var(--ink-3); text-transform:uppercase; letter-spacing:.04em; margin:14px 0 2px}
+
+table.data-table{width:100%; border-collapse:collapse; font-size:12.5px; margin-top:4px}
+table.data-table th, table.data-table td{text-align:right; padding:6px 8px; border-bottom:1px solid var(--border); color:var(--ink-2)}
+table.data-table th:first-child, table.data-table td:first-child{text-align:left; color:var(--ink)}
+details.table-toggle summary{cursor:pointer; font-size:12.5px; color:var(--accent); font-weight:600; list-style:none; display:inline-flex; align-items:center; gap:4px; margin-top:2px}
+details.table-toggle summary::-webkit-details-marker{display:none}
+details.table-toggle summary::before{content:"▸"; font-size:10px}
+details.table-toggle[open] summary::before{content:"▾"}
+details.table-toggle .table-wrap{overflow-x:auto; margin-top:8px}
+
+/* ---------- sector cards ---------- */
+.sector-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px}
+.sector-card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.sector-card .badge{align-self:flex-start; font-size:11.5px; font-weight:700; letter-spacing:.03em; padding:3px 10px; border-radius:999px}
+.badge.weakest{color:var(--down); background:var(--down-soft)}
+.badge.strongest{color:var(--up); background:var(--up-soft)}
+.badge.unknown{color:var(--ink-2); background:var(--neutral-soft)}
+.sector-card h3{margin:0; font-size:16px}
+.sector-card p{margin:0; font-size:13.5px; line-height:1.75; color:var(--ink-2)}
+.sector-card .evidence{font-size:12px; color:var(--ink-3); line-height:1.6; border-top:1px dashed var(--border); padding-top:8px}
+
+/* ---------- watchlist ---------- */
+.watch-list{display:flex; flex-direction:column; gap:10px}
+.watch-item{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.watch-top{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+.watch-name{font-weight:700; font-size:14.5px}
+.watch-cat{font-size:11.5px; color:var(--ink-3)}
+.watch-item p{margin:0; font-size:13px; line-height:1.7; color:var(--ink-2)}
+
+footer{border-top:1px solid var(--border); padding-top:20px; display:flex; flex-direction:column; gap:8px}
+footer p{margin:0; font-size:12px; line-height:1.8; color:var(--ink-3)}
+footer a{color:var(--accent)}
+</style>
+
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">台股產業趨勢週報・2026年12月4日（星期五・本週收盤）</div>
+    <h1 class="headline">本週（5個交易日全部走完）大盤還是以上漲收尾：從上週五39,308點漲到今天40,963點，累計約<strong>+4.21%</strong>；但今天（週五）突然重挫<strong>1,079點（-2.57%）</strong>，傳OpenAI營收不如預期打到<strong>AI供應鏈／半導體</strong>的信心；<strong>金融股</strong>本週查到的3天全部收黑，是唯一「次次沒翻紅」的產業，今天反而相對抗跌。</h1>
+    <p class="subhead">今天是本週第<strong class="tnum">5個、也是最後一個</strong>交易日。加權指數收<strong class="tnum">40,963.46點</strong>，下跌<strong class="tnum">1,079.63點（-2.57%）</strong>，開盤一度衝上42,466.63點，隨後急殺至盤中低點約40,937.90點。電子零組件、電腦周邊股齊跌近4%，台積電跌2.38%收2,260元；金融股跌1.73%（相對抗跌），資訊服務逆勢大漲4.6%。本週累計仍收漲約4.21%。</p>
+    <div class="data-note"><b>資料限制：</b>本週5個交易日的加權指數每日收盤、今天多數產業類股漲跌幅、台積電收盤價已查到相對一致的數字，但金融股在11/30、12/2兩天，以及生技、航運在今天的確切漲跌幅，公開搜尋皆查無可靠資料；00631L／00663L／00685L（正2槓桿ETF）、00981A（主動式ETF）本週（11/30～12/4）確切收盤價或淨值同樣查無資料，故本頁不編造精確數字。本次連線環境無法直接存取臺灣證券交易所官網及部分新聞原始頁面（如NOWnews、mnews.tw、pocket.tw、ctee.com.tw）。詳見完整報告 <code>reports/2026-12-04-sector-trend.md</code>。</div>
+
+    <div class="kpi-row">
+      <div class="kpi-tile">
+        <div class="kpi-label">今天（12/4）收盤</div>
+        <div class="kpi-value down tnum">▼ 2.57%</div>
+        <div class="kpi-sub tnum">40,963.46點・跌1,079.63點・失守41,000點</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label">本週累計（5天全部走完）</div>
+        <div class="kpi-value up tnum">約 +4.21%</div>
+        <div class="kpi-sub tnum">較上週五39,308.08點計算，累計漲1,655.38點</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label">台積電（2330）</div>
+        <div class="kpi-value down tnum">2,260元</div>
+        <div class="kpi-sub tnum">跌55元（-2.38%），今天大盤重挫的主要推手之一</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label">本週最強／最弱</div>
+        <div class="kpi-value"><span class="chip up-chip">電子／半導體</span></div>
+        <div class="kpi-sub">最弱：<span class="chip down-chip">金融（3度收黑、0次翻紅）</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head">
+      <h2>近8個交易日大盤走勢：衝上42,000後，週五急墜收尾</h2>
+      <div class="sec-sub">本週一到週四大致是爬升為主，週四重新站上42,000點，週五卻一開盤衝新高後立刻翻臉重挫，把漲幅吐回一部分</div>
+    </div>
+    <div class="card-box">
+      <div class="legend">
+        <span><i style="background:var(--up)"></i>上漲（紅，台股慣例）</span>
+        <span><i style="background:var(--down)"></i>下跌（綠，台股慣例）</span>
+      </div>
+      <div class="daily-chart">
+        <div class="daily-col">
+          <div class="zone-up"></div>
+          <div class="zone-down">
+            <div class="daily-bar" style="height:76.8px; background:var(--down)">
+              <span class="val tnum" style="color:var(--down)">-4.80%</span>
+            </div>
+          </div>
+          <div class="day-label">週三 11/25</div>
+          <div class="day-date tnum">收38,195.43</div>
+        </div>
+        <div class="daily-col">
+          <div class="zone-up">
+            <div class="daily-bar" style="height:40px; background:var(--up)">
+              <span class="val tnum" style="color:var(--up)">+2.50%</span>
+            </div>
+          </div>
+          <div class="zone-down"></div>
+          <div class="day-label">週四 11/26</div>
+          <div class="day-date tnum">收39,151.81</div>
+        </div>
+        <div class="daily-col">
+          <div class="zone-up">
+            <div class="daily-bar" style="height:6.4px; background:var(--up)">
+              <span class="val tnum" style="color:var(--up)">+0.40%</span>
+            </div>
+          </div>
+          <div class="zone-down"></div>
+          <div class="day-label">週五 11/27</div>
+          <div class="day-date tnum">收39,308.08</div>
+        </div>
+        <div class="daily-col">
+          <div class="zone-up">
+            <div class="daily-bar" style="height:73.8px; background:var(--up)">
+              <span class="val tnum" style="color:var(--up)">+4.61%</span>
+            </div>
+          </div>
+          <div class="zone-down"></div>
+          <div class="day-label">週一 11/30</div>
+          <div class="day-date tnum">收41,119.55</div>
+        </div>
+        <div class="daily-col">
+          <div class="zone-up">
+            <div class="daily-bar" style="height:16.3px; background:var(--up)">
+              <span class="val tnum" style="color:var(--up)">+1.02%</span>
+            </div>
+          </div>
+          <div class="zone-down"></div>
+          <div class="day-label">週二 12/1</div>
+          <div class="day-date tnum">收41,540.04</div>
+        </div>
+        <div class="daily-col">
+          <div class="zone-up"></div>
+          <div class="zone-down">
+            <div class="daily-bar" style="height:11px; background:var(--down)">
+              <span class="val tnum" style="color:var(--down)">-0.69%</span>
+            </div>
+          </div>
+          <div class="day-label">週三 12/2</div>
+          <div class="day-date tnum">收41,252.01</div>
+        </div>
+        <div class="daily-col">
+          <div class="zone-up">
+            <div class="daily-bar" style="height:30.7px; background:var(--up)">
+              <span class="val tnum" style="color:var(--up)">+1.92%</span>
+            </div>
+          </div>
+          <div class="zone-down"></div>
+          <div class="day-label">週四 12/3</div>
+          <div class="day-date tnum">收42,043.09</div>
+        </div>
+        <div class="daily-col today">
+          <div class="zone-up"></div>
+          <div class="zone-down">
+            <div class="daily-bar" style="height:41.1px; background:var(--down)">
+              <span class="val tnum" style="color:var(--down)">-2.57%</span>
+            </div>
+          </div>
+          <div class="day-label">週五 12/4・今天</div>
+          <div class="day-date tnum">收40,963.46</div>
+        </div>
+      </div>
+      <details class="table-toggle">
+        <summary>看資料表格</summary>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>日期</th><th>收盤</th><th>漲跌點</th><th>漲跌幅</th></tr></thead>
+            <tbody>
+              <tr><td>11/25（週三）</td><td class="tnum">38,195.43</td><td class="tnum">▼1,926.92</td><td class="tnum">-4.80%</td></tr>
+              <tr><td>11/26（週四）</td><td class="tnum">39,151.81</td><td class="tnum">▲956.38</td><td class="tnum">+2.50%</td></tr>
+              <tr><td>11/27（週五，上週）</td><td class="tnum">39,308.08</td><td class="tnum">▲156.27</td><td class="tnum">+0.40%</td></tr>
+              <tr><td>11/30（週一，本週）</td><td class="tnum">41,119.55</td><td class="tnum">▲1,811.47</td><td class="tnum">+4.61%</td></tr>
+              <tr><td>12/1（週二）</td><td class="tnum">41,540.04</td><td class="tnum">▲420.49</td><td class="tnum">+1.02%</td></tr>
+              <tr><td>12/2（週三）</td><td class="tnum">41,252.01</td><td class="tnum">▼288.03</td><td class="tnum">-0.69%</td></tr>
+              <tr><td>12/3（週四）</td><td class="tnum">42,043.09</td><td class="tnum">▲791.08</td><td class="tnum">+1.92%</td></tr>
+              <tr><td><b>12/4（週五，今天）</b></td><td class="tnum"><b>40,963.46</b></td><td class="tnum"><b>▼1,079.63</b></td><td class="tnum"><b>-2.57%</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>重點漲跌幅比較：今天誰跌最重，誰逆勢上漲</h2>
+      <div class="sec-sub">同一把尺（以±10%「漲停／跌停」為最大值）比較；上半部是今天確切查到的產業類股漲跌幅，下半部是本週其他已確認交易日的參考數字</div>
+    </div>
+    <div class="card-box">
+      <div class="hbar-group-label">今天（12/4）確切查到的產業類股</div>
+      <div class="hbar-row">
+        <div class="hbar-label">資訊服務（逆勢）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:46%; background:var(--up)"><span class="val tnum">+4.6%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">數位雲端（逆勢）</div>
+        <div class="hbar-track"><div class="hbar-fill pale" style="width:2%; background:var(--up-soft)"><span class="val tnum" style="color:var(--up)">+0.2%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">觀光餐旅</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:3%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-0.3%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">造紙</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:7.6%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-0.76%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">食品</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:7.7%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-0.77%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">營建</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:9.9%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-0.99%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">紡織</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:14.3%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-1.43%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">泥窯（水泥）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:18.4%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-1.84%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">金融</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:17.3%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-1.73%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">大盤（加權指數）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:25.7%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-2.57%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">台積電</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:23.8%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-2.38%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">機電</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:27.4%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-2.74%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">塑化</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:28.1%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-2.81%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">電子零組件／電腦周邊（最慘）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:40%; background:var(--down)"><span class="val tnum" style="color:var(--down)">約-4%</span></div></div>
+      </div>
+      <div class="hbar-group-label">本週其他已確認交易日（參考）</div>
+      <div class="hbar-row">
+        <div class="hbar-label">大盤（本週累計，5天）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:42.1%; background:var(--up)"><span class="val tnum">+4.21%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">電子零組件（週四）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:75.1%; background:var(--up)"><span class="val tnum">+7.51%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">半導體（週一）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:53.1%; background:var(--up)"><span class="val tnum">+5.31%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">塑膠（週四）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:63%; background:var(--up)"><span class="val tnum">+6.30%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">生技（週二）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:32.2%; background:var(--up)"><span class="val tnum">+3.22%</span></div></div>
+      </div>
+      <div class="hbar-row">
+        <div class="hbar-label">金融（週二／週四）</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:5.6%; background:var(--down)"><span class="val tnum" style="color:var(--down)">-0.2%／-0.56%</span></div></div>
+      </div>
+      <p style="font-size:12px; color:var(--ink-3); margin:4px 0 0">「漲停／跌停」是台股規定個股單日最大漲跌幅±10%，數字明確，用來當比較基準。電子零組件／電腦周邊今天報導僅寫「齊跌近4%」，本圖以約-4%示意，非精確數字。生技、航運今天確切漲跌幅公開搜尋查無資料，圖中不予呈現。</p>
+    </div>
+  </section>
+
+  <section class="sector-grid" style="display:grid">
+    <div class="sector-card">
+      <span class="badge strongest">本週最強：電子／半導體</span>
+      <h3>電子股整體（半導體＋中小型電子股）</h3>
+      <p>本週漲跌振幅都最大的始終是電子類股：週一狂漲5.31%、週四電子零組件飆漲7.51%，是本週大盤能衝上42,000點的主要推手；但今天風向逆轉，電子零組件、電腦周邊齊跌近4%，台積電也跌2.38%，是今天大盤重挫的主因。把五天攤開來看，沒有其他產業一週內同時出現過「單日大漲逾5%」與「單日重挫近4%」這種級別的大起大落，它仍是本週對大盤影響力最大的產業，而且前面衝出來的漲幅，足以讓本週整體以上漲4.21%收尾。</p>
+      <div class="evidence">證據：半導體類股指數週一+5.31%、週二+0.95%；週四電子零組件+7.51%、電腦周邊+4.13%、半導體+0.88%；今天電子零組件/電腦周邊齊跌近4%、台積電-2.38%收2,260元。</div>
+    </div>
+    <div class="sector-card">
+      <span class="badge weakest">本週最弱：金融</span>
+      <h3>金融股</h3>
+      <p>本週已確認的3個交易日（週二、週四、今天）金融股全部收黑，是目前查到資料中唯一「次次收黑、從未翻紅」的產業。不過今天它反而相對抗跌——跌1.73%，小於大盤整體的-2.57%，顯示在重挫當天資金並沒有特別棄守金融股，永豐金、玉山金、華南金、第一金甚至逆勢上漲。可以理解成金融股本週是「每天都小輸，但沒有哪天輸得特別慘」，跟電子／半導體「大賺大賠」形成對比。</p>
+      <div class="evidence">證據：金融股週二-0.2%、週四約-0.56%、今天-1.73%（永豐金、玉山金、華南金、第一金逆勢上漲）；11/30、12/2兩天確切數字查無資料。</div>
+    </div>
+    <div class="sector-card">
+      <span class="badge unknown">今天逆勢抗跌／上漲</span>
+      <h3>資訊服務、資安、軟體、電信</h3>
+      <p>今天大盤重挫1,079點的同一天，資訊服務股逆勢大漲4.6%，資安及軟體類股同樣逆勢走強，數位雲端小漲0.2%，電信、觀光餐旅相對抗跌（僅跌0.3%），顯示資金從AI硬體概念股撤出後，轉進這些較不受AI硬體消息直接衝擊的題材。這幾個族群本週前四天確切數字查無資料，只能確認「今天表現亮眼」。</p>
+      <div class="evidence">說明：僅今天（12/4）有確切數字，11/30～12/3查無可靠資料，無法呈現完整五天走勢。</div>
+    </div>
+    <div class="sector-card">
+      <span class="badge unknown">本週收尾全面轉弱</span>
+      <h3>塑膠、傳產族群</h3>
+      <p>塑膠類股週四還大漲6.30%，是當時漲幅排名前段的族群，但今天風向急轉：塑化跌2.81%、紡織跌1.43%、機電跌2.74%、營建跌0.99%、食品跌0.77%、造紙跌0.76%、泥窯（水泥）跌1.84%，傳產幾乎全面收黑，顯示本週後段的賣壓已從電子股擴散到傳統產業。航運、生技今天確切漲跌幅查無資料。</p>
+      <div class="evidence">說明：塑膠、航運本週前三天（11/30～12/2）確切漲跌幅查無資料，完整一週走勢仍無法百分之百還原。</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>觀察清單動態</h2>
+      <div class="sec-sub">依 watchlist.txt 分類</div>
+    </div>
+    <div class="watch-list">
+      <div class="watch-item">
+        <div class="watch-top"><span class="watch-name">2330 台積電</span><span class="watch-cat">半導體個股</span></div>
+        <p>今天收盤2,260元，下跌55元（-2.38%），盤中最高曾到2,335元，是今天大盤重挫1,079點的最主要推手之一。本週前四天台積電大致穩健偏強（週四收2,315元），但最後一天因AI產業信心動搖，連龍頭股也沒能倖免。</p>
+      </div>
+      <div class="watch-item">
+        <div class="watch-top"><span class="watch-name">00631L 元大台灣50正2</span><span class="watch-cat">大盤槓桿ETF（正2，追蹤大盤兩倍、漲跌都放大）</span></div>
+        <p>最新可查證淨值仍停留在11/16（27.62元），查無本週（11/30～12/4）5個交易日確切淨值或市價。本週大盤累計上漲約4.21%，但中間夾雜單日漲4.61%、單日跌2.57%等劇烈波動，這類「正2」ETF（每天重新計算兩倍曝險，實際表現可能跟單純「漲跌幅乘以二」有落差，這種落差叫「槓桿耗損」）這幾天的淨值理論上會比大盤本身更劇烈地上沖下洗，但本頁不採用、不編造任何精確數字。</p>
+      </div>
+      <div class="watch-item">
+        <div class="watch-top"><span class="watch-name">00663L／00685L</span><span class="watch-cat">大盤槓桿ETF（正2，設計邏輯同上）</span></div>
+        <p>查無這兩檔ETF本週任何確切且可信日期的收盤價或淨值。邏輯推斷同00631L：本週大盤先強彈、週三轉跌、週四再大漲、週五又重挫，這兩檔理論上波動會被放大到更劇烈的程度，但本頁不採用、不編造任何精確數字。</p>
+      </div>
+      <div class="watch-item">
+        <div class="watch-top"><span class="watch-name">00981A 統一台股增長主動式ETF</span><span class="watch-cat">主動式台股ETF（由基金經理人主動選股，不是照指數買）</span></div>
+        <p>選股方向偏向大型、創新、成長股，與台積電、半導體/AI供應鏈高度重疊。較近的參考資料顯示，這檔基金11月中旬曾從年內高點32.65元大幅回檔至18.58元（11/20，波段跌幅約43%），查無本週確切股價或淨值。考量到本週電子／半導體先強後弱、今天重挫，這檔與AI供應鏈高度重疊的主動式ETF本週淨值很可能同樣經歷劇烈波動，但本頁不編造精確數字，仍以「查無資料」處理。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>資料來源：</b>11/25～12/3歷史數字沿用前幾份報告查證結果；12/4（今天）加權指數收40,963.46點（▼1,079.63，-2.57%），開盤一度衝上42,466.63點、盤中最低約40,937.90點；本週累計（11/27→12/4，已完整5天）約+4.21%；今天台積電收2,260元（▼55元，-2.38%，盤中最高2,335元）；今天不含金融股指數收36,422.55點（▼990.4點）；今天電子零組件、電腦及週邊設備股齊跌近4%；今天金融-1.73%（永豐金、玉山金、華南金、第一金逆勢上漲）；今天資訊服務+4.6%、數位雲端+0.2%、觀光餐旅-0.3%；今天傳產：塑化-2.81%、紡織-1.43%、機電-2.74%、營建-0.99%、食品-0.77%、造紙-0.76%、泥窯-1.84%——整理自搜尋結果中多篇財經媒體標題與摘要（含cna.com.tw中央社、news.cnyes.com鉅亨網、finance.ettoday.net ETtoday、money.udn.com經濟日報、udn.com聯合新聞網、tw.news.yahoo.com／tw.stock.yahoo.com Yahoo奇摩新聞、news.cts.com.tw華視新聞網、ftvnews.com.tw民視新聞網、chinatimes.com中時新聞網等）。完整報告與逐條來源請見repo內 <code>reports/2026-12-04-sector-trend.md</code>。</p>
+    <p><b>限制：</b>本次環境網路存取有白名單限制（含臺灣證券交易所官網、NOWnews、mnews.tw、pocket.tw、ctee.com.tw等皆無法直接開啟），僅能依賴搜尋引擎摘要整理，個別數字不同媒體可能略有出入；金融股11/30、12/2兩天，以及生技、航運今天的確切漲跌幅查無可靠資料；00631L、00663L、00685L、00981A本週（11/30～12/4）確切收盤價／淨值查無可靠資料。本頁僅為公開資訊整理與白話解讀，不構成投資建議。</p>
+    <p>產出時間：2026-12-04（台北時間）・台股產業趨勢週報</p>
+  </footer>
+
+</div>
