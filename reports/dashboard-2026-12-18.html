@@ -1,0 +1,525 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>台股產業趨勢儀表板</title>
+<meta name="claude:search" content="台股（台灣股市）本週產業趨勢儀表板，2026年12月18日（本週最後一個交易日，週報結算）。頂部用大字呈現一句話總結：本週整週像雲霄飛車，最終累計大漲1,622.99點（+4.41%），由上週重挫轉為原地滿血復活。下方是一張紅漲綠跌（台股慣例）的長條熱力圖，比較半導體／台積電、台達電、記憶體（美光財報後重挫）、PCB、加權指數本週漲跌幅，標出最強（半導體／AI供應鏈）與最弱（記憶體／PCB）產業並各附一句白話說明。另有「尾盤拉抬」卡片說明富時指數季度調整與外資轉買超207億元的今天劇情。下方並列出觀察清單中台積電、正2槓桿ETF、主動式ETF的本週表現卡片。類似一份每週股市簡報或財經儀表板。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
+
+<style>
+  /*
+    Layout: a single scrolling column — hero headline, then a zero-centered
+    diverging bar chart (red=up / green=down, Taiwan convention) sorted by
+    magnitude, then a late-session-rally callout, watchlist stat cards,
+    then sourcing footnotes.
+  */
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface-2: #f1efea;
+    --ink: #1a1a1a;
+    --ink-soft: #65666b;
+    --border: rgba(11,11,11,0.10);
+    --accent: #1f3a63;
+    --accent-soft: #e7edf5;
+
+    /* diverging: red = up (台股慣例：漲=紅), green = down (跌=綠) */
+    --up-1: #fde3e3; --up-2: #f6b4b4; --up-3: #ef8182; --up-4: #ec4647; --up-5: #c62a2b;
+    --down-1: #e3f5e6; --down-2: #b3e2bb; --down-3: #7cc98c; --down-4: #3aab4c; --down-5: #008a17;
+    --up-text: #a31f20; --down-text: #006c10;
+    --zero-line: #c2c2c2;
+    --warn: #9a6b00;
+    --warn-bg: #faf0d8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0b0b;
+      --surface: #171717;
+      --surface-2: #1e1e1e;
+      --ink: #efefef;
+      --ink-soft: #9c9c9c;
+      --border: rgba(255,255,255,0.12);
+      --accent: #a9c4ee;
+      --accent-soft: #1c2a3d;
+
+      --up-1: #3a2222; --up-2: #5c2b2c; --up-3: #8a3334; --up-4: #c43f40; --up-5: #eb6263;
+      --down-1: #1d3022; --down-2: #234a2a; --down-3: #2d6e38; --down-4: #228a2e; --down-5: #0aac23;
+      --up-text: #f29a9b; --down-text: #53c556;
+      --zero-line: #474747;
+      --warn: #e0bb5c;
+      --warn-bg: #2c2410;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0b0b;
+    --surface: #171717;
+    --surface-2: #1e1e1e;
+    --ink: #efefef;
+    --ink-soft: #9c9c9c;
+    --border: rgba(255,255,255,0.12);
+    --accent: #a9c4ee;
+    --accent-soft: #1c2a3d;
+
+    --up-1: #3a2222; --up-2: #5c2b2c; --up-3: #8a3334; --up-4: #c43f40; --up-5: #eb6263;
+    --down-1: #1d3022; --down-2: #234a2a; --down-3: #2d6e38; --down-4: #228a2e; --down-5: #0aac23;
+    --up-text: #f29a9b; --down-text: #53c556;
+    --zero-line: #474747;
+    --warn: #e0bb5c;
+    --warn-bg: #2c2410;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 48px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+  /* ---- Hero ---- */
+  .hero {
+    background: linear-gradient(160deg, var(--accent-soft), var(--surface) 70%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px clamp(18px, 4vw, 34px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero .eyebrow {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    font-weight: 600;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    letter-spacing: 0;
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+  }
+  .hero h1 {
+    font-size: clamp(1.3rem, 3.6vw, 1.85rem);
+    line-height: 1.5;
+    margin: 0;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  .hero h1 b { color: var(--accent); font-weight: 800; }
+  .hero .note {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    border-top: 1px dashed var(--border);
+    padding-top: 12px;
+    margin-top: 4px;
+  }
+
+  .stat-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .stat-tile {
+    flex: 1 1 150px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-tile .label { font-size: 0.78rem; color: var(--ink-soft); }
+  .stat-tile .value { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-tile .delta { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .delta.up { color: var(--up-text); }
+  .delta.down { color: var(--down-text); }
+
+  /* ---- Section shell ---- */
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: clamp(16px, 4vw, 28px);
+  }
+  section h2 {
+    font-size: 1.05rem;
+    margin: 0 0 4px;
+    font-weight: 700;
+  }
+  section .subtitle { font-size: 0.85rem; color: var(--ink-soft); margin: 0 0 18px; }
+
+  /* ---- Legend ---- */
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; font-size: 0.82rem; color: var(--ink-soft); }
+  .legend .swatch { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  /* ---- Diverging bar chart ---- */
+  .chart { display: flex; flex-direction: column; gap: 4px; }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(130px, 24%) 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row .name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .row .name .badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .row .name .badge.strong { color: var(--up-text); }
+  .row .name .badge.weak { color: var(--down-text); }
+  .track {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 2px 1fr;
+    align-items: center;
+    height: 30px;
+    min-width: 0;
+  }
+  .track .left { display: flex; justify-content: flex-end; height: 100%; min-width: 0; }
+  .track .right { display: flex; justify-content: flex-start; height: 100%; min-width: 0; }
+  .track .mid { background: var(--zero-line); height: 100%; }
+  .bar {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    min-width: 2px;
+    position: relative;
+    cursor: default;
+  }
+  .bar.up { justify-content: flex-start; padding-left: 8px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-top-left-radius: 0; border-bottom-left-radius: 0;}
+  .bar.down { justify-content: flex-end; padding-right: 8px; border-top-left-radius: 4px; border-bottom-left-radius: 4px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .bar .val { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar.up .val { color: var(--up-text); }
+  .bar.down .val { color: var(--down-text); }
+  .flag {
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    position: absolute;
+    top: -14px;
+    white-space: nowrap;
+  }
+  .bar.up .flag { left: 8px; }
+  .bar.down .flag { right: 8px; }
+
+  .tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.74rem;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 8px;
+    width: max-content;
+    max-width: min(280px, 70vw);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+    z-index: 5;
+    text-align: left;
+    font-weight: 500;
+  }
+  .bar:hover .tooltip, .bar:focus-visible .tooltip { opacity: 1; }
+  .bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .explain { font-size: 0.78rem; color: var(--ink-soft); margin-top: 2px; }
+
+  .unreliable { font-size: 0.68rem; color: var(--ink-soft); }
+
+  /* ---- No-data note block ---- */
+  .nodata-list { display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; color: var(--ink-soft); }
+  .nodata-list li { list-style: none; }
+
+  /* ---- Rally callout ---- */
+  .diverge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .diverge-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .diverge-card .label { font-size: 0.78rem; color: var(--ink-soft); }
+  .diverge-card .value { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .diverge-note {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  /* ---- Watchlist cards ---- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card .ticker { font-size: 0.72rem; color: var(--ink-soft); font-weight: 700; letter-spacing: 0.02em; }
+  .card .name { font-weight: 700; font-size: 0.95rem; }
+  .card .figure { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .card .figure.na { font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); }
+  .card .note { font-size: 0.76rem; color: var(--ink-soft); }
+
+  /* ---- Streak / flip badge (multi-day momentum) ---- */
+  .streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .streak.strong { background: var(--up-1); color: var(--up-text); }
+  .streak.weak { background: var(--down-1); color: var(--down-text); }
+  .streak.flip { background: var(--warn-bg); color: var(--warn); }
+
+  footer {
+    font-size: 0.76rem;
+    color: var(--ink-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 4px 0;
+  }
+  footer a { color: var(--accent); }
+
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 1fr; gap: 4px; }
+    .track { height: 26px; }
+  }
+</style>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">
+      <span class="pill">台股產業趨勢週報</span>
+      <span class="pill">2026年12月18日（週五，本週結算）</span>
+      <span class="pill">本週第5／5個交易日・已完整結算</span>
+    </div>
+    <h1>這週台股整整五天都在坐雲霄飛車：小漲→重摔926點→深蹲V轉→噴出大漲1,400點→今天早盤再噴1,100點卻又拉回翻黑，最後靠尾盤權值股買盤驚險收紅。五天加總，本週大盤<b>累計大漲1,622.99點（+4.41%）</b>，收在<b>38,437.38點</b>，上週才重挫逾一成，這週等於原地滿血復活。<b>半導體／AI供應鏈</b>（台積電、台達電）是本週最強主角，<b>記憶體／PCB</b>則是本週波動最劇烈、今天還被美光財報澆了一盆冷水的一群。</h1>
+    <div class="stat-row">
+      <div class="stat-tile">
+        <span class="label">加權指數收盤（今天）</span>
+        <span class="value">38,437.38</span>
+        <span class="delta up">▲170.15點（+0.44%）</span>
+      </div>
+      <div class="stat-tile">
+        <span class="label">本週累計（12/11→12/18）</span>
+        <span class="value" style="font-size:1.15rem">▲1,622.99點</span>
+        <span class="delta up">+4.41%</span>
+      </div>
+      <div class="stat-tile">
+        <span class="label">台積電（2330）本週累計</span>
+        <span class="value">2,125元</span>
+        <span class="delta up">週漲115元（+5.72%）</span>
+      </div>
+      <div class="stat-tile">
+        <span class="label">本週最強／最弱</span>
+        <span class="value" style="font-size:0.95rem">半導體／AI供應鏈<br>記憶體／PCB</span>
+      </div>
+    </div>
+    <p class="note">⚠️ 本週（12/14～12/18）已完整走完五個交易日，本篇是本週結算報告。今天盤中一度大漲逾1,100點衝上39,409點，午後卻因記憶體股重挫拉回翻黑到38,131點，最後靠富時指數季度成分股調整生效、尾盤權值股買盤，才驚險收紅收在38,437.38點——本週的強勢，權值股撐盤的成分不小，中小型電子股（櫃買指數今天逆勢下跌1.14%）相對弱勢，資金集中度偏高。</p>
+  </div>
+
+  <section>
+    <h2>各產業本週表現熱力圖（已驗證數據，12/14～12/18完整一週）</h2>
+    <p class="subtitle">依台股慣例：<b style="color:var(--up-text)">紅色＝上漲</b>、<b style="color:var(--down-text)">綠色＝下跌</b>，顏色深淺代表漲跌幅大小。台積電、台達電為本週累計漲幅；記憶體為今天（本週最後一天）美光財報後重挫的代表值；加權指數為本週累計與今天單日兩個數字並列。由強到弱排序，滑鼠移到長條上可看到白話說明。</p>
+    <div class="legend">
+      <span class="swatch"><span class="dot" style="background:var(--up-5)"></span>漲多</span>
+      <span class="swatch"><span class="dot" style="background:var(--up-1)"></span>微漲</span>
+      <span class="swatch"><span class="dot" style="background:var(--zero-line);width:16px;height:2px;border-radius:0"></span>持平（0%）</span>
+      <span class="swatch"><span class="dot" style="background:var(--down-1)"></span>微跌</span>
+      <span class="swatch"><span class="dot" style="background:var(--down-5)"></span>跌多</span>
+    </div>
+
+    <div class="chart" id="chart"></div>
+
+    <ul class="nodata-list" style="margin-top:18px; padding-left:0;">
+      <li>· 記憶體族群今天確切收盤跌幅，各家媒體說法不一（約5%～9%區間，有媒體稱部分個股跌停），圖中採用區間中段的保守估計，實際個股跌幅可能更深或較淺，請勿視為精確數字。</li>
+      <li>· 金融、航運、傳産（扣除PCB／記憶體）、生技醫療等類股本週完整的精確漲跌幅，公開搜尋查無可靠數字，圖中不列出、也不編造估計值。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>最強與最弱，一句話說清楚</h2>
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div style="border-left:3px solid var(--up-text); padding-left:14px;">
+        <div style="font-weight:700; color:var(--up-text); font-size:0.9rem; margin-bottom:4px;">▲ 本週最強：半導體／AI晶片供應鏈（台積電、台達電）</div>
+        <p style="margin:0; font-size:0.88rem;">台積電本週累計大漲5.72%（從2,010元漲到2,125元），台達電更以週漲9.95%，居五大權值股之冠。這條主線本週幾乎全程扮演「定海神針」：週三半夜費城半導體指數大漲近6%、台積電ADR大漲逾5%，加上美光與蘋果傳出合作消息，都是直接針對「AI晶片」題材的具體利多，不是單純情緒性反彈。今天大盤午後一度翻黑，也是靠台積電逆勢收漲、單獨貢獻指數約284點，才撐住沒讓本週收黑。</p>
+      </div>
+      <div style="border-left:3px solid var(--down-text); padding-left:14px;">
+        <div style="font-weight:700; color:var(--down-text); font-size:0.9rem; margin-bottom:4px;">▼ 本週最弱：記憶體／PCB（AI伺服器零組件供應鏈）——本週波動最劇烈的雲霄飛車代表</div>
+        <p style="margin:0; font-size:0.88rem;">週一重挫6.75%、週二賣壓未歇，南亞收跌7.44%、欣興跌6.78%、景碩跌6.94%，原因是市場傳出甲骨文可能取消部分AI伺服器合約；週三到週四一度大逆轉，PCB上游材料暴漲近10%、欣興攻上漲停。結果今天（本週最後一天）又因美光財報雖創新高但展望轉趨保守，記憶體股（華邦電、南亞科等）應聲重挫5%至9%不等。整週下來，這個族群很可能是唯一把「本週大盤翻紅4.41%」的好消息，過成原地倒退的一群。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>今天的驚險劇情：早盤噴1,100點、午後翻黑、尾盤才靠權值股拉回</h2>
+    <p class="subtitle">今天是本週最後一個交易日，也是本週最曲折的一天：指數在同一天內經歷了「噴出→翻黑→拉回」三段劇情，背後有兩個關鍵拼圖。</p>
+    <div class="diverge-grid">
+      <div class="diverge-card">
+        <span class="label">富時指數季度調整（今天盤後生效）</span>
+        <span class="value" style="color:var(--accent)">尾盤權值股爆量買盤</span>
+        <span class="explain">台灣掛牌的富時（FTSE）系列指數每季調整成分股權重，法人為了追蹤誤差在尾盤大量敲進台積電、鴻海、台塑等權值股，是今天指數從翻黑拉回翻紅的主因之一，成交金額衝上約1.02兆元。</span>
+      </div>
+      <div class="diverge-card">
+        <span class="label">外資（今天）</span>
+        <span class="value" style="color:var(--up-text)">轉為買超約 207億元</span>
+        <span class="explain">相較本週前幾天外資現貨賣多買少，今天轉為買超，是本週外資難得站在買方的一天，也呼應了尾盤權值股被大量敲進的現象。</span>
+      </div>
+    </div>
+    <div class="diverge-note" style="margin-top:14px;">⚠️ 今天的強勢有不小成分是「權值股被動性買盤」撐起來的，櫃買指數（偏重中小型電子股）今天反而逆勢下跌1.14%，顯示資金集中在少數權值股身上，並非全面性的普漲，這點跟本週一度出現的「12檔漲停全面噴出」行情不太一樣。</div>
+  </section>
+
+  <section>
+    <h2>觀察清單標的現況（本週結算）</h2>
+    <p class="subtitle">依 watchlist.txt 分類列出，查無確切數字的標的如實標註「查無資料」，不編造精確數字。</p>
+    <div class="cards">
+      <div class="card">
+        <span class="ticker">2330 ・ 半導體個股</span>
+        <span class="name">台積電</span>
+        <span class="figure">2,125元</span>
+        <span class="delta up" style="font-size:0.82rem">今天▲35元（+1.67%）</span>
+        <span class="note">本週累計（12/11收2,010元→今天收2,125元）大漲115元、+5.72%，是本週表現最亮眼的權值股之一，也是今天指數驚險翻紅的最大功臣，單獨貢獻指數約283.92點。</span>
+      </div>
+      <div class="card">
+        <span class="ticker">00631L ・ 大盤槓桿ETF（正2）</span>
+        <span class="name">元大台灣50正2</span>
+        <span class="figure na">查無本週確切數字</span>
+        <span class="note">正2＝追蹤大盤兩倍、漲跌都放大。該基金今年稍早完成1拆22股票分割，與更早期價位比較會失真。本週大盤雖淨漲4.41%，但過程極度曲折（單日跌2.5%、單日漲3.8%反覆出現），「每天重新計算兩倍曝險」在這種大起大落的走勢中常有槓桿耗損，理論漲幅打折扣，確切數字查無，不編造。</span>
+      </div>
+      <div class="card">
+        <span class="ticker">00663L ・ 大盤槓桿ETF（正2）</span>
+        <span class="name">國泰臺灣加權指數正2</span>
+        <span class="figure na">查無本週確切數字</span>
+        <span class="note">設計邏輯同00631L，查無資料。</span>
+      </div>
+      <div class="card">
+        <span class="ticker">00685L ・ 大盤槓桿ETF（正2）</span>
+        <span class="name">群益臺灣加權指數正2</span>
+        <span class="figure na">查無本週確切數字</span>
+        <span class="note">該基金今年稍早完成1拆24股票分割。設計邏輯同00631L，查無資料。</span>
+      </div>
+      <div class="card">
+        <span class="ticker">00981A ・ 主動式台股ETF</span>
+        <span class="name">統一台股增長主動式ETF</span>
+        <span class="figure na">查無本週確切數字</span>
+        <span class="note">主動式＝經理人主動選股。台積電持股權重各資料來源落差大（約9.4%～17.08%，日期不一），台光電（PCB材料廠）亦長期在前十大之列。本週台積電大漲、但PCB族群可能淨下跌，兩大持股主軸表現分歧，淨值本週走向查無確切數字，不編造。</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>資料來源：公開新聞與財經網站搜尋整理（udn.com／money.udn.com經濟日報／聯合新聞網、cna.com.tw中央社、newtalk.tw新頭殼、vocus.cc、storm.mg風傳媒、statementdog.com財報狗、blocktempo.com、businesstoday.com.tw今周刊、cmoney.tw、findbillion.com、money101.com.tw 等標題摘要；本次連線環境的 WebFetch 無法開啟 cna.com.tw、udn.com、newtalk.tw 等原始網域，僅能依賴搜尋引擎彙整摘要，數字皆經多來源交叉比對一致後才採用）；今天記憶體股確切跌幅各家數字不一；金融／航運／傳産（扣除PCB／記憶體）／生技醫療類股本週完整精確漲跌幅、00631L／00663L／00685L／00981A本週任一天確切收盤價或淨值，公開搜尋皆查無可靠數字，未採用亦未編造。完整文字報告見 <a href="./2026-12-18-sector-trend.md">reports/2026-12-18-sector-trend.md</a>；前一日報告見 <a href="./dashboard-2026-12-17.html">reports/dashboard-2026-12-17.html</a>。本頁僅為公開資訊整理與白話解讀，不構成投資建議。</span>
+    <span>產出時間：2026-12-18（台北時間）</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  // value, sector, tier (1-5 severity bin per arm), explain
+  var data = [
+    { name: "台達電（五大權值股之一）", sub: "本週累計漲幅", value: 9.95, tier: 5, flag: "本週五大權值股最強", explain: "本週累計大漲9.95%，是五大權值股（台積電、鴻海、台達電、聯發科、廣達等重量級個股）中表現最亮眼的一檔，反映市場對「AI伺服器電源與散熱」商機的樂觀情緒。" },
+    { name: "台積電（2330）", sub: "本週累計漲幅（12/11收2,010元→12/18收2,125元）", value: 5.72, tier: 4, flag: "本週最強主角之一", explain: "本週累計上漲115元、+5.72%。驅動力來自週三半夜費城半導體指數大漲近6%、台積電ADR大漲逾5%、美光與蘋果傳出合作消息，今天更單獨貢獻指數約283.92點，撐住大盤沒讓本週翻黑。" },
+    { name: "加權指數（大盤，本週累計）", sub: "整週結算：12/11收36,814.39→12/18收38,437.38", value: 4.41, tier: 3, flag: "", explain: "本週累計大漲1,622.99點（+4.41%），上週才重挫逾一成、市值蒸發逾13兆元，這週等於原地滿血復活，但過程極度曲折（單日跌2.50%、單日漲3.80%都出現過）。" },
+    { name: "加權指數（大盤，今天單日）", sub: "本週最後一個交易日", value: 0.44, tier: 1, flag: "", explain: "今天盤中一度大漲逾1,100點衝上39,409.04點，午後卻因記憶體股重挫拉回翻黑至38,131.29點，最後靠富時指數季度調整生效、尾盤權值股買盤，驚險收漲170.15點（+0.44%）。" },
+    { name: "記憶體（華邦電、南亞科等）", sub: "今天（本週最後一天）代表值，各家數字不一，取區間保守估計", value: -6.5, tier: 4, flag: "今日重挫，侵蝕本週漲幅", explain: "美光財報營收獲利雙創新高，但財測轉趨保守，點名NAND出口管制、資料中心融資放緩、消費需求疲弱三大隱憂，美股美光盤後重挫逾6%，拖累台股記憶體股今天全面走弱，各家媒體報的確切跌幅不一（約5%～9%區間，部分個股傳跌停）。" }
+  ];
+
+  var maxAbs = Math.max.apply(null, data.map(function (d) { return Math.abs(d.value); }));
+  var chart = document.getElementById("chart");
+
+  data.forEach(function (d) {
+    var pct = (Math.abs(d.value) / maxAbs) * 100;
+    var isUp = d.value >= 0;
+    var tierVar = (isUp ? "--up-" : "--down-") + d.tier;
+
+    var row = document.createElement("div");
+    row.className = "row";
+
+    var nameCol = document.createElement("div");
+    nameCol.className = "name";
+    var streakLabel = d.streak === "strong" ? "▲ 連多天最強" : (d.streak === "flip" ? "↻ 本週大逆轉" : "▼ 連多天最弱");
+    var streakHtml = d.streak ? '<span class="streak ' + d.streak + '">' + streakLabel + '</span>' : "";
+    nameCol.innerHTML =
+      (d.flag ? '<span class="badge ' + (isUp ? "strong" : "weak") + '">' + (isUp ? "▲ " : "▼ ") + d.flag + "</span>" : "") +
+      "<span>" + d.name + streakHtml + "</span>" +
+      (d.sub ? '<span class="explain">' + d.sub + "</span>" : "");
+    row.appendChild(nameCol);
+
+    var track = document.createElement("div");
+    track.className = "track";
+
+    var left = document.createElement("div");
+    left.className = "left";
+    var right = document.createElement("div");
+    right.className = "right";
+
+    var bar = document.createElement("div");
+    bar.className = "bar " + (isUp ? "up" : "down");
+    bar.style.width = pct + "%";
+    bar.style.background = "var(" + tierVar + ")";
+    bar.tabIndex = 0;
+    bar.innerHTML =
+      '<span class="val">' + (isUp ? "+" : "") + d.value.toFixed(2) + "%</span>" +
+      '<span class="tooltip">' + d.explain + "</span>";
+
+    if (isUp) { right.appendChild(bar); } else { left.appendChild(bar); }
+
+    var mid = document.createElement("div");
+    mid.className = "mid";
+
+    track.appendChild(left);
+    track.appendChild(mid);
+    track.appendChild(right);
+    row.appendChild(track);
+
+    chart.appendChild(row);
+  });
+})();
+</script>
