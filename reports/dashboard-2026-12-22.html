@@ -1,0 +1,527 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>台股產業趨勢儀表板</title>
+<meta name="claude:search" content="台股（台灣股市）本週產業趨勢儀表板，2026年12月22日（本週第2個交易日）。頂部用大字呈現一句話總結：台股這週先衝後殺，週一加權指數大漲1,083點逼近4萬點，週二因美國眾議院通過AI晶片出口管制法案重挫853點收38,667點。下方是一張紅漲綠跌（台股慣例）的長條圖，比較航運、台積電、大盤（週一）、金融保險，以及電子零組件、塑膠、通信網路、半導體、大盤（週二）的漲跌幅。另有本週最強（資安／網通／光通訊）與最弱（電子零組件／記憶體／PCB載板）產業卡片，並說明美國晶片出口管制消息的衝擊。下方並列出觀察清單中台積電、正2槓桿ETF、主動式ETF的現況卡片。類似一份每週股市簡報或財經儀表板。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
+
+<style>
+  /*
+    Layout: a single scrolling column — hero headline, then a zero-centered
+    diverging bar chart (red=up / green=down, Taiwan convention) sorted by
+    magnitude, then a strongest/weakest sector callout, a "why did it
+    reverse" explainer, watchlist stat cards, then sourcing footnotes.
+  */
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface-2: #f1efea;
+    --ink: #1a1a1a;
+    --ink-soft: #65666b;
+    --border: rgba(11,11,11,0.10);
+    --accent: #1f3a63;
+    --accent-soft: #e7edf5;
+
+    /* diverging: red = up (台股慣例：漲=紅), green = down (跌=綠) */
+    --up-1: #fde3e3; --up-2: #f6b4b4; --up-3: #ef8182; --up-4: #ec4647; --up-5: #c62a2b;
+    --down-1: #e3f5e6; --down-2: #b3e2bb; --down-3: #7cc98c; --down-4: #3aab4c; --down-5: #008a17;
+    --up-text: #a31f20; --down-text: #006c10;
+    --zero-line: #c2c2c2;
+    --warn: #9a6b00;
+    --warn-bg: #faf0d8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0b0b;
+      --surface: #171717;
+      --surface-2: #1e1e1e;
+      --ink: #efefef;
+      --ink-soft: #9c9c9c;
+      --border: rgba(255,255,255,0.12);
+      --accent: #a9c4ee;
+      --accent-soft: #1c2a3d;
+
+      --up-1: #3a2222; --up-2: #5c2b2c; --up-3: #8a3334; --up-4: #c43f40; --up-5: #eb6263;
+      --down-1: #1d3022; --down-2: #234a2a; --down-3: #2d6e38; --down-4: #228a2e; --down-5: #0aac23;
+      --up-text: #f29a9b; --down-text: #53c556;
+      --zero-line: #474747;
+      --warn: #e0bb5c;
+      --warn-bg: #2c2410;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0b0b;
+    --surface: #171717;
+    --surface-2: #1e1e1e;
+    --ink: #efefef;
+    --ink-soft: #9c9c9c;
+    --border: rgba(255,255,255,0.12);
+    --accent: #a9c4ee;
+    --accent-soft: #1c2a3d;
+
+    --up-1: #3a2222; --up-2: #5c2b2c; --up-3: #8a3334; --up-4: #c43f40; --up-5: #eb6263;
+    --down-1: #1d3022; --down-2: #234a2a; --down-3: #2d6e38; --down-4: #228a2e; --down-5: #0aac23;
+    --up-text: #f29a9b; --down-text: #53c556;
+    --zero-line: #474747;
+    --warn: #e0bb5c;
+    --warn-bg: #2c2410;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 48px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+  /* ---- Hero ---- */
+  .hero {
+    background: linear-gradient(160deg, var(--accent-soft), var(--surface) 70%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px clamp(18px, 4vw, 34px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero .eyebrow {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    font-weight: 600;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    letter-spacing: 0;
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+  }
+  .hero h1 {
+    font-size: clamp(1.25rem, 3.4vw, 1.75rem);
+    line-height: 1.55;
+    margin: 0;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  .hero h1 b.up { color: var(--up-text); font-weight: 800; }
+  .hero h1 b.down { color: var(--down-text); font-weight: 800; }
+  .hero h1 b.accent { color: var(--accent); font-weight: 800; }
+  .hero .note {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    border-top: 1px dashed var(--border);
+    padding-top: 12px;
+    margin-top: 4px;
+  }
+
+  .stat-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .stat-tile {
+    flex: 1 1 150px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-tile .label { font-size: 0.78rem; color: var(--ink-soft); }
+  .stat-tile .value { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-tile .delta { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .delta.up { color: var(--up-text); }
+  .delta.down { color: var(--down-text); }
+
+  /* ---- Section shell ---- */
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: clamp(16px, 4vw, 28px);
+  }
+  section h2 {
+    font-size: 1.05rem;
+    margin: 0 0 4px;
+    font-weight: 700;
+  }
+  section .subtitle { font-size: 0.85rem; color: var(--ink-soft); margin: 0 0 18px; }
+
+  /* ---- Legend ---- */
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; font-size: 0.82rem; color: var(--ink-soft); }
+  .legend .swatch { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  /* ---- Diverging bar chart ---- */
+  .chart { display: flex; flex-direction: column; gap: 4px; }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(140px, 26%) 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row .name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .row .name .badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .row .name .badge.strong { color: var(--up-text); }
+  .row .name .badge.weak { color: var(--down-text); }
+  .track {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 2px 1fr;
+    align-items: center;
+    height: 30px;
+    min-width: 0;
+  }
+  .track .left { display: flex; justify-content: flex-end; height: 100%; min-width: 0; }
+  .track .right { display: flex; justify-content: flex-start; height: 100%; min-width: 0; }
+  .track .mid { background: var(--zero-line); height: 100%; }
+  .bar {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    min-width: 2px;
+    position: relative;
+    cursor: default;
+  }
+  .bar.up { justify-content: flex-start; padding-left: 8px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-top-left-radius: 0; border-bottom-left-radius: 0;}
+  .bar.down { justify-content: flex-end; padding-right: 8px; border-top-left-radius: 4px; border-bottom-left-radius: 4px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .bar .val { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar.up .val { color: var(--up-text); }
+  .bar.down .val { color: var(--down-text); }
+  .flag {
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    position: absolute;
+    top: -14px;
+    white-space: nowrap;
+  }
+  .bar.up .flag { left: 8px; }
+  .bar.down .flag { right: 8px; }
+
+  .tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.74rem;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 8px;
+    width: max-content;
+    max-width: min(280px, 70vw);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+    z-index: 5;
+    text-align: left;
+    font-weight: 500;
+  }
+  .bar:hover .tooltip, .bar:focus-visible .tooltip { opacity: 1; }
+  .bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .explain { font-size: 0.78rem; color: var(--ink-soft); }
+
+  /* ---- No-data note block ---- */
+  .nodata-list { display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; color: var(--ink-soft); }
+  .nodata-list li { list-style: none; }
+
+  /* ---- Strongest/weakest + timeline callouts ---- */
+  .diverge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .diverge-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .diverge-card .label { font-size: 0.78rem; color: var(--ink-soft); }
+  .diverge-card .value { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .diverge-note {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .timeline { display: flex; flex-direction: column; gap: 10px; }
+  .timeline .day {
+    display: grid;
+    grid-template-columns: minmax(110px, 140px) 1fr;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .timeline .day .when { font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); }
+  .timeline .day .when .big { display: block; font-size: 1.05rem; font-weight: 800; margin-top: 2px; }
+  .timeline .day .when .big.up { color: var(--up-text); }
+  .timeline .day .when .big.down { color: var(--down-text); }
+  .timeline .day .what { font-size: 0.86rem; min-width: 0; }
+
+  /* ---- Watchlist cards ---- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card .ticker { font-size: 0.72rem; color: var(--ink-soft); font-weight: 700; letter-spacing: 0.02em; }
+  .card .name { font-weight: 700; font-size: 0.95rem; }
+  .card .figure { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .card .figure.na { font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); }
+  .card .note { font-size: 0.76rem; color: var(--ink-soft); }
+
+  footer {
+    font-size: 0.76rem;
+    color: var(--ink-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 4px 0;
+  }
+  footer a { color: var(--accent); }
+
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 1fr; gap: 4px; }
+    .track { height: 26px; }
+    .timeline .day { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">
+      <span class="pill">台股產業趨勢週報</span>
+      <span class="pill">2026年12月22日（週二，本週第2天）</span>
+      <span class="pill">本週已過2／5個交易日</span>
+    </div>
+    <h1>這週台股像坐雲霄飛車：週一資金衝進半導體權值股，加權指數大漲<b class="up">1,083點（+2.82%）</b>、一度逼近4萬點；結果週二美國眾議院通過AI晶片對中國出口管制法案，台積電、聯發科、台達電同步回落，指數反手重挫<b class="down">853點（-2.16%）</b>，電子零組件、PCB、塑膠類股跌最兇。兩天加減下來大盤其實是小漲<b class="accent">約0.6%</b>，但內部一直在資金輪動（資金從某些股票流到另一些股票）——這兩天扛得住震盪的是<b class="up">資安／網通／光通訊</b>，被兩面夾殺、最脆弱的是<b class="down">記憶體與PCB載板</b>。</h1>
+    <div class="stat-row">
+      <div class="stat-tile">
+        <span class="label">加權指數收盤（今天，週二）</span>
+        <span class="value">38,667.49</span>
+        <span class="delta down">▼853.20點（-2.16%）</span>
+      </div>
+      <div class="stat-tile">
+        <span class="label">本週累計（目前2天）</span>
+        <span class="value" style="font-size:1.1rem">▲230.11點</span>
+        <span class="delta up">約+0.60%（先漲後跌，過程震盪）</span>
+      </div>
+      <div class="stat-tile">
+        <span class="label">台積電（2330）本週2天</span>
+        <span class="value" style="font-size:1.05rem">週一2,195元 → 週二2,145元</span>
+        <span class="delta down">今天▼50元</span>
+      </div>
+      <div class="stat-tile">
+        <span class="label">本週最強／最弱主題</span>
+        <span class="value" style="font-size:0.95rem"><span style="color:var(--up-text)">資安／網通／光通訊</span><br><span style="color:var(--down-text)">電子零組件／記憶體</span></span>
+      </div>
+    </div>
+    <p class="note">⚠️ 這份「本週表現」目前只涵蓋週一、週二兩天，距離週五收盤結算還有3天，到時候「最強最弱」排名可能會改變。美國眾議院通過的AI晶片出口管制法案仍需參議院通過、總統簽署才算正式生效，後續仍有變數。</p>
+  </div>
+
+  <section>
+    <h2>這兩天各族群漲跌幅長條圖</h2>
+    <p class="subtitle">依台股慣例：<b style="color:var(--up-text)">紅色＝上漲</b>、<b style="color:var(--down-text)">綠色＝下跌</b>，顏色深淺代表漲跌幅大小，由強到弱排序。每根長條都標示是週一還是週二的數字（兩天漲跌的族群不完全相同，如實呈現查到的數字，不混在一起平均）。滑鼠移到長條上（或用鍵盤選取）可看到白話說明。</p>
+    <div class="legend">
+      <span class="swatch"><span class="dot" style="background:var(--up-5)"></span>漲多</span>
+      <span class="swatch"><span class="dot" style="background:var(--up-1)"></span>微漲</span>
+      <span class="swatch"><span class="dot" style="background:var(--zero-line);width:16px;height:2px;border-radius:0"></span>持平（0%）</span>
+      <span class="swatch"><span class="dot" style="background:var(--down-1)"></span>微跌</span>
+      <span class="swatch"><span class="dot" style="background:var(--down-5)"></span>跌多</span>
+    </div>
+
+    <div class="chart" id="chart"></div>
+
+    <ul class="nodata-list" style="margin-top:18px; padding-left:0;">
+      <li>· 資安、網通、光通訊相關個股這兩天的確切漲跌幅，公開搜尋查無一致數字，只查到「相對抗跌／逆勢表現」的方向性描述，圖中不列入、也不編造估計值（但下方有獨立卡片說明這條主線為何是本週目前最強）。</li>
+      <li>· 三大法人（外資、投信、自營商）這兩天買賣超的確切金額，不同報導數字互相矛盾（一說賣超191億元、一說買超645億元），查無可信數字，不採用。</li>
+      <li>· 00631L、00663L、00685L（正2槓桿ETF）、00981A（主動式ETF）這兩天的確切收盤價或淨值，公開搜尋皆查無資料，詳見下方觀察清單卡片說明。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>本週（目前）最強與最弱產業，一句話說清楚</h2>
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div style="border-left:3px solid var(--up-text); padding-left:14px;">
+        <div style="font-weight:700; color:var(--up-text); font-size:0.9rem; margin-bottom:4px;">▲ 本週最強：資安／網通／光通訊（資訊安全與網路通訊相關產業）</div>
+        <p style="margin:0; font-size:0.88rem;">這條線兩天都展現「漲時有份、跌時抗跌」的特性：週一跟著大盤普漲，週二大盤重挫時又相對抗跌，是這兩天情緒最穩定的族群。背後邏輯很生活化：資安公司是在賣「幫企業防駭客」的服務，訂單跟著「企業要不要花錢顧資安」走，不太受美國對中國晶片出口管制這類地緣政治消息直接影響；光通訊、網通則是跟著資料中心（存放雲端資料的大型機房）持續擴建的大趨勢，就算半導體股被消息面嚇到，機房還是要繼續蓋、網路線還是要繼續牽。這也延續了上週（12/14–12/18）數位雲端類股單週大漲12.75%、奪下當週類股漲幅冠軍的氣勢，不是曇花一現的單日表現。</p>
+      </div>
+      <div style="border-left:3px solid var(--down-text); padding-left:14px;">
+        <div style="font-weight:700; color:var(--down-text); font-size:0.9rem; margin-bottom:4px;">▼ 本週最弱：電子零組件／記憶體／PCB載板（印刷電路板與晶片封裝基板相關產業）</div>
+        <p style="margin:0; font-size:0.88rem;">這條線本週被「兩面夾殺」：上週五美光財報展望保守，已經重創記憶體族群（華邦電、南亞科大跌近一成）；這週二美國眾議院晶片出口管制法案消息一出，電子零組件類股直接重挫5.08%，載板廠欣興更是直接跌停，是這兩天台股裡最慘的一塊。說白了，這類公司大多是「上游零件供應商」，比起台積電這種有定價權的龍頭，訂單與股價更容易被「晶片禁令」「大廠財報展望」這些風吹草動牽著走，是產業鏈裡比較敏感、抗跌能力較弱的一環。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>這兩天為什麼「先噴出、再摔落」？——一條AI晶片禁令新聞串起兩天劇本</h2>
+    <p class="subtitle">用時間軸說清楚這兩天發生了什麼事，以及為什麼大盤方向完全相反。</p>
+    <div class="timeline">
+      <div class="day">
+        <span class="when">週一 12/21<span class="big up">▲2.82%</span></span>
+        <span class="what">資金一開盤就衝進台積電、聯發科、台達電這些電子權值股，聯發科甚至攻上漲停、股價收在2,090元，超越台積電；台達電則因AI伺服器電源與散熱題材持續發酵，市值衝上5兆元。上市29大類股裡有28類收紅，是一次「雨露均霑」式的普漲。航運類股也跟著上漲3.85%，排名當天類股漲幅第二。</span>
+      </div>
+      <div class="day">
+        <span class="when">週二 12/22<span class="big down">▼2.16%</span></span>
+        <span class="what">劇情急轉直下：美國眾議院通過一項加強管制AI晶片（人工智慧用的高階晶片）出口到中國的法案，市場擔心這會衝擊台積電、聯發科、鴻海、台達電這些跟AI供應鏈高度相關公司的未來訂單，資金迅速從這些股票撤出。電子零組件類股重挫5.08%，載板廠欣興直接跌停，記憶體族群（本來就因上週五美光財報展望保守而受傷）跌勢未歇。網通、資安、光通訊相關個股則相對抗跌，成為這波賣壓中少數的「避風港」。</span>
+      </div>
+    </div>
+    <div class="diverge-note" style="margin-top:14px;">⚠️ 這項晶片出口管制法案目前仍須經美國參議院通過並由總統簽署才算正式生效，法案最終版本與實施時間都還有變數，市場後續可能會隨法案進度持續反應，請勿把這兩天的走勢直接外推到整週或更長期。</div>
+  </section>
+
+  <section>
+    <h2>觀察清單標的現況（本週已過2天）</h2>
+    <p class="subtitle">依 watchlist.txt 分類列出，查無確切數字的標的如實標註「查無資料」，不編造精確數字。</p>
+    <div class="cards">
+      <div class="card">
+        <span class="ticker">2330 ・ 半導體個股</span>
+        <span class="name">台積電</span>
+        <span class="figure">週二收2,145元</span>
+        <span class="delta down" style="font-size:0.82rem">今天▼50元（週一曾▲70元至2,195元）</span>
+        <span class="note">本週完整演出「先衝後殺」：週一大漲3.29%，週二卻因美國晶片出口管制法案消息同步回落。身處這週最弱主題的風暴核心，但身為產業龍頭、訂單能見度較高，受傷程度比PCB、記憶體這些次族群輕。</span>
+      </div>
+      <div class="card">
+        <span class="ticker">00631L ・ 大盤槓桿ETF（正2）</span>
+        <span class="name">元大台灣50正2</span>
+        <span class="figure na">查無這兩天確切數字</span>
+        <span class="note">正2＝追蹤大盤兩倍、漲跌都放大。大盤這兩天一天大漲2.82%、隔天大跌2.16%，理論上這類ETF這兩天應該經歷更劇烈的「先噴出、再摔落」（實際數字會因每日重新計算、複利誤差而與理論值有落差），查無確切收盤數字，不編造。</span>
+      </div>
+      <div class="card">
+        <span class="ticker">00663L ・ 大盤槓桿ETF（正2）</span>
+        <span class="name">國泰臺灣加權指數正2</span>
+        <span class="figure na">查無這兩天確切數字</span>
+        <span class="note">設計邏輯同00631L，查無資料。</span>
+      </div>
+      <div class="card">
+        <span class="ticker">00685L ・ 大盤槓桿ETF（正2）</span>
+        <span class="name">群益臺灣加權指數正2</span>
+        <span class="figure na">查無這兩天確切數字</span>
+        <span class="note">設計邏輯同00631L，查無資料。</span>
+      </div>
+      <div class="card">
+        <span class="ticker">00981A ・ 主動式台股ETF</span>
+        <span class="name">統一台股增長主動式ETF</span>
+        <span class="figure na">查無這兩天確切數字</span>
+        <span class="note">主動式＝經理人主動選股。較早有第四季配息大幅縮水（從每單位0.47元降到0.16元）的消息，但那是較早、非本週的資訊，本週確切表現查無資料，不編造。</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>資料來源：公開新聞與財經網站搜尋整理（money.udn.com經濟日報／聯合新聞網、news.cnyes.com鉅亨網、tw.news.yahoo.com／tw.stock.yahoo.com Yahoo股市、pocket.tw口袋學堂 等標題摘要；本次連線環境的 WebFetch 多數無法開啟新聞原始網域，僅能依賴搜尋引擎彙整摘要，數字皆經多來源交叉比對一致後才採用）；資安／網通／光通訊這兩天確切漲跌幅、三大法人買賣超確切金額、00631L／00663L／00685L／00981A這兩天確切收盤價或淨值，公開搜尋皆查無可靠數字，未採用亦未編造。完整文字報告見 <a href="./2026-12-22-sector-trend.md">reports/2026-12-22-sector-trend.md</a>；前一篇（週初快照）報告見 <a href="./dashboard-2026-12-21.html">reports/dashboard-2026-12-21.html</a>。本頁僅為公開資訊整理與白話解讀，不構成投資建議。</span>
+    <span>產出時間：2026-12-22（台北時間）</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  // value, name, sub, tier (1-5 severity bin per arm), flag, explain
+  var data = [
+    { name: "航運類股", sub: "週一（12/21）類股漲幅排名第二", value: 3.85, tier: 5, flag: "", explain: "週一上漲3.85%，是當天漲幅排名第二的類股，顯示資金除了湧入科技股之外，也有部分轉向航運股，可能與運價、年底出貨旺季等題材有關，本文查無更具體原因報導，暫不過度解讀。" },
+    { name: "台積電（2330）", sub: "週一收2,195元（▲70元）", value: 3.29, tier: 4, flag: "", explain: "週一大漲70元、+3.29%，收在2,195元，是帶動大盤逼近4萬點的主要功臣之一；隔天（週二）卻因晶片出口管制消息同步回落至2,145元。" },
+    { name: "加權指數・大盤（週一）", sub: "收39,520.69點，距4萬點約差479點", value: 2.82, tier: 3, flag: "", explain: "週一大漲1,083.31點（+2.82%），上市29大類股中有28類收紅，只有玻璃陶瓷類收黑，是一次普漲行情。" },
+    { name: "金融保險類股", sub: "週一指數上漲，但個股分歧（如華南金逆勢跌2.70%）", value: 1.44, tier: 1, flag: "", explain: "週一金融保險類指數上漲1.44%，方向跟著大盤走強，但內部分歧明顯，像華南金這種傳統金控股當天反而逆勢下跌2.70%，顯示金融股內部也在資金輪動（資金從某些股票流到另一些股票）。" },
+    { name: "加權指數・大盤（週二）", sub: "收38,667.49點，失守月線", value: -2.16, tier: 2, flag: "", explain: "週二因美國眾議院通過AI晶片出口管制法案，重挫853.20點（-2.16%），收在38,667.49點，跌破月線（近一個月的平均成本參考線）。" },
+    { name: "半導體類股", sub: "週二，台積電、聯發科同步走弱", value: -2.23, tier: 2, flag: "", explain: "週二半導體類指數下跌2.23%，台積電（▼50元）、聯發科（▼100元，收3,730元）同步收黑，起因是美國眾議院通過的AI晶片出口管制法案，市場擔心影響未來對中國相關訂單。" },
+    { name: "通信網路類股", sub: "週二", value: -2.61, tier: 2, flag: "", explain: "週二通信網路類指數下跌2.61%，隨大盤電子股普遍走弱，但報導指出其中網通、光通訊相關個股仍有逆勢表現，族群內部表現不一。" },
+    { name: "塑膠類股", sub: "週二", value: -4.21, tier: 4, flag: "", explain: "週二塑膠類指數下跌4.21%，是當天跌幅第二深的類股，本文查無更具體的個股或原因報導，暫不過度解讀。" },
+    { name: "電子零組件類股", sub: "週二，PCB載板廠欣興跌停", value: -5.08, tier: 5, flag: "本週目前跌幅最深", explain: "週二電子零組件類指數重挫5.08%，是這兩天所有類股中跌幅最深的一個，載板廠欣興（做IC載板，可想成「晶片底下的地基板」）直接跌停。這條線上週五已因美光財報展望保守重創記憶體股，這週二又被晶片出口管制消息補上一刀，是本週目前最脆弱的族群。" }
+  ];
+
+  var maxAbs = Math.max.apply(null, data.map(function (d) { return Math.abs(d.value); }));
+  var chart = document.getElementById("chart");
+
+  data.forEach(function (d) {
+    var pct = (Math.abs(d.value) / maxAbs) * 100;
+    var isUp = d.value >= 0;
+    var tierVar = (isUp ? "--up-" : "--down-") + d.tier;
+
+    var row = document.createElement("div");
+    row.className = "row";
+
+    var nameCol = document.createElement("div");
+    nameCol.className = "name";
+    nameCol.innerHTML =
+      (d.flag ? '<span class="badge ' + (isUp ? "strong" : "weak") + '">' + (isUp ? "▲ " : "▼ ") + d.flag + "</span>" : "") +
+      "<span>" + d.name + "</span>" +
+      (d.sub ? '<span class="explain">' + d.sub + "</span>" : "");
+    row.appendChild(nameCol);
+
+    var track = document.createElement("div");
+    track.className = "track";
+
+    var left = document.createElement("div");
+    left.className = "left";
+    var right = document.createElement("div");
+    right.className = "right";
+
+    var bar = document.createElement("div");
+    bar.className = "bar " + (isUp ? "up" : "down");
+    bar.style.width = pct + "%";
+    bar.style.background = "var(" + tierVar + ")";
+    bar.tabIndex = 0;
+    bar.innerHTML =
+      '<span class="val">' + (isUp ? "+" : "") + d.value.toFixed(2) + "%</span>" +
+      '<span class="tooltip">' + d.explain + "</span>";
+
+    if (isUp) { right.appendChild(bar); } else { left.appendChild(bar); }
+
+    var mid = document.createElement("div");
+    mid.className = "mid";
+
+    track.appendChild(left);
+    track.appendChild(mid);
+    track.appendChild(right);
+    row.appendChild(track);
+
+    chart.appendChild(row);
+  });
+})();
+</script>
